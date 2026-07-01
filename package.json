@@ -1,0 +1,35 @@
+{
+  "name": "speaker-enclosure-design-tool",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Web-based speaker enclosure design and planning tool — an open-source WinISD replacement.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "seed": "node scripts/seedFirestore.mjs"
+  },
+  "dependencies": {
+    "@react-three/drei": "^9.114.0",
+    "@react-three/fiber": "^8.17.10",
+    "firebase": "^11.0.2",
+    "firebase-admin": "^13.0.1",
+    "next": "14.2.15",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "recharts": "^2.13.3",
+    "three": "^0.169.0",
+    "zustand": "^5.0.1",
+    "dxf-writer": "^1.18.4",
+    "jspdf": "^2.5.2",
+    "html2canvas": "^1.4.1"
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.4.20",
+    "eslint": "^8.57.1",
+    "eslint-config-next": "14.2.15",
+    "postcss": "^8.4.47",
+    "tailwindcss": "^3.4.14"
+  }
+}

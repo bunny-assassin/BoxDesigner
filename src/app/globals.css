@@ -1,0 +1,77 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  padding: 0;
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  @apply bg-base-900 text-slate-200 font-sans antialiased;
+}
+
+@layer components {
+  .card {
+    @apply bg-base-800 border border-base-600 rounded-xl shadow-lg;
+  }
+  .card-pad {
+    @apply p-4;
+  }
+  .label {
+    @apply block text-xs font-medium uppercase tracking-wide text-slate-400 mb-1;
+  }
+  .input {
+    @apply w-full bg-base-700 border border-base-500 rounded-md px-3 py-2 text-sm text-slate-100
+      focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium
+      transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-primary {
+    @apply btn bg-accent text-white hover:bg-accent-bright;
+  }
+  .btn-ghost {
+    @apply btn bg-base-700 text-slate-200 hover:bg-base-600 border border-base-500;
+  }
+  .btn-danger {
+    @apply btn bg-red-600/80 text-white hover:bg-red-600;
+  }
+  .chip {
+    @apply inline-flex items-center gap-2 rounded-full bg-base-700 border border-base-500 px-3 py-1 text-xs;
+  }
+  .stat {
+    @apply flex flex-col;
+  }
+  .stat-value {
+    @apply text-lg font-semibold text-accent-bright tabular-nums;
+  }
+  .stat-label {
+    @apply text-[11px] uppercase tracking-wide text-slate-400;
+  }
+  .tab {
+    @apply px-3 py-1.5 text-sm rounded-md cursor-pointer transition-colors;
+  }
+  .tab-active {
+    @apply bg-accent text-white;
+  }
+  .tab-inactive {
+    @apply text-slate-300 hover:bg-base-700;
+  }
+}
+
+/* Recharts dark-theme tweaks */
+.recharts-cartesian-axis-tick-value {
+  fill: #94a3b8;
+  font-size: 11px;
+}
+.recharts-legend-item-text {
+  color: #cbd5e1 !important;
+}

@@ -1,0 +1,17 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Driver library — readable by everyone, writable by anyone for now.
+    // Tighten to authenticated users once Phase 2 auth is added.
+    match /drivers/{driverId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // Saved projects — same open policy during single-user / no-auth phase.
+    match /projects/{projectId} {
+      allow read: if true;
+      allow write: if true;
+    }
+  }
+}
