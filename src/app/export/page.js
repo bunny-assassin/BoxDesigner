@@ -3,6 +3,8 @@
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useProjectStore } from '@/store/useProjectStore';
+import { useUnitsStore } from '@/store/useUnitsStore';
+import { formatVolume } from '@/lib/units';
 import { saveProject } from '@/lib/api/client';
 import FreqChart from '@/components/FreqChart';
 import {
@@ -16,6 +18,8 @@ import {
 export default function ExportPage() {
   const store = useProjectStore();
   const { projectName, driver, enclosure, result, boxPlan } = store;
+  const volumeUnit = useUnitsStore((s) => s.volumeUnit);
+  const lengthUnit = useUnitsStore((s) => s.lengthUnit);
   const chartRef = useRef(null);
   const [busy, setBusy] = useState('');
   const [saveMsg, setSaveMsg] = useState('');
@@ -36,7 +40,7 @@ export default function ExportPage() {
       const images = [];
       const splImg = await snapshot(chartRef.current);
       if (splImg) images.push({ title: 'SPL response', dataUrl: splImg });
-      await exportPdf({ projectName, driver, enclosure, result, boxPlan, images });
+      await exportPdf({ projectName, driver, enclosure, result, boxPlan, images, units: { volumeUnit, lengthUnit } });
     } finally {
       setBusy('');
     }
@@ -83,7 +87,8 @@ export default function ExportPage() {
               <div>
                 <h3 className="mb-1 text-sm font-semibold text-slate-300">Enclosure</h3>
                 <p className="text-slate-100 capitalize">
-                  {enclosure.type} · {enclosure.volume_liters}L{enclosure.fb_hz ? ` · ${enclosure.fb_hz}Hz` : ''}
+                  {enclosure.type} · {formatVolume(enclosure.volume_liters, volumeUnit)}
+                  {enclosure.fb_hz ? ` · ${enclosure.fb_hz}Hz` : ''} · {enclosure.power_watts ?? 100}W
                 </p>
                 {result && (
                   <p className="text-xs text-slate-400">

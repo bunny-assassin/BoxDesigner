@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useProjectStore } from '@/store/useProjectStore';
+import UnitControls from '@/components/UnitControls';
 
 const links = [
   { href: '/drivers', label: 'Driver Library' },
@@ -40,6 +41,7 @@ export default function NavBar() {
         </nav>
 
         <div className="ml-auto flex items-center gap-3 text-sm">
+          <UnitControls />
           <span className="hidden text-slate-400 md:inline">{projectName}</span>
           {driver ? (
             <span className="chip">

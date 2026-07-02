@@ -2,7 +2,10 @@
 
 import { useMemo, useState } from 'react';
 import { useProjectStore } from '@/store/useProjectStore';
+import { useUnitsStore } from '@/store/useUnitsStore';
 import { port as portApi } from '@/lib/api/client';
+import { LengthInput, useLengthUnitLabel } from '@/components/UnitInputs';
+import { formatLength, cm2ToDisplay, areaCm2Label, round } from '@/lib/units';
 
 function VelocityBadge({ v }) {
   if (v == null) return null;
@@ -20,6 +23,8 @@ export default function PortCalc() {
   const setPort = useProjectStore((s) => s.setPort);
   const setEnclosure = useProjectStore((s) => s.setEnclosure);
   const boxPlan = useProjectStore((s) => s.boxPlan);
+  const lengthUnit = useUnitsStore((s) => s.lengthUnit);
+  const lu = useLengthUnitLabel();
 
   const [tab, setTab] = useState('round');
   const [diameter, setDiameter] = useState(75);
@@ -79,6 +84,8 @@ export default function PortCalc() {
     setEnclosure({ port_q: 0.7 });
   }
 
+  const areaLabel = areaCm2Label(lengthUnit);
+  const areaDisp = result?.area_cm2 != null ? round(cm2ToDisplay(result.area_cm2, lengthUnit), 2) : null;
   const sdRatio =
     driver?.sd && result?.area_cm2 ? ((result.area_cm2 * (result.num_ports ?? 1)) / driver.sd) * 100 : null;
 
@@ -100,8 +107,8 @@ export default function PortCalc() {
       {tab === 'round' && (
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="label">Diameter (mm)</label>
-            <input className="input" type="number" value={diameter} onChange={(e) => setDiameter(Number(e.target.value))} />
+            <label className="label">Diameter ({lu})</label>
+            <LengthInput mm={diameter} onMm={(v) => setDiameter(v ?? 0)} />
           </div>
           <div>
             <label className="label"># Ports</label>
@@ -114,12 +121,12 @@ export default function PortCalc() {
         <>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="label">Width (mm)</label>
-              <input className="input" type="number" value={width} onChange={(e) => setWidth(Number(e.target.value))} />
+              <label className="label">Width ({lu})</label>
+              <LengthInput mm={width} onMm={(v) => setWidth(v ?? 0)} />
             </div>
             <div>
-              <label className="label">Height (mm)</label>
-              <input className="input" type="number" value={height} onChange={(e) => setHeight(Number(e.target.value))} />
+              <label className="label">Height ({lu})</label>
+              <LengthInput mm={height} onMm={(v) => setHeight(v ?? 0)} />
             </div>
           </div>
           <div>
@@ -151,14 +158,16 @@ export default function PortCalc() {
         <div className="space-y-2 rounded-md border border-base-600 bg-base-700/40 p-3 text-sm">
           <div className="grid grid-cols-2 gap-y-1">
             <span className="text-slate-400">Length</span>
-            <span className="text-right tabular-nums">{result.length_mm} mm</span>
+            <span className="text-right tabular-nums">{formatLength(result.length_mm, lengthUnit)}</span>
             <span className="text-slate-400">Area (each)</span>
-            <span className="text-right tabular-nums">{result.area_cm2} cm²</span>
+            <span className="text-right tabular-nums">
+              {areaDisp} {areaLabel}
+            </span>
             {result.width_mm && (
               <>
                 <span className="text-slate-400">W × H</span>
                 <span className="text-right tabular-nums">
-                  {result.width_mm} × {result.height_mm} mm
+                  {formatLength(result.width_mm, lengthUnit)} × {formatLength(result.height_mm, lengthUnit)}
                 </span>
               </>
             )}

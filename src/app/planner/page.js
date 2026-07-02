@@ -4,8 +4,18 @@ import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useProjectStore } from '@/store/useProjectStore';
+import { useUnitsStore } from '@/store/useUnitsStore';
 import { planBox } from '@/lib/api/client';
 import CutSheetViewer from '@/components/CutSheetViewer';
+import { VolumeInput, LengthInput, useVolumeUnitLabel, useLengthUnitLabel } from '@/components/UnitInputs';
+import {
+  formatVolume,
+  formatLength,
+  formatDims,
+  sqftToDisplay,
+  sheetAreaLabel,
+  round,
+} from '@/lib/units';
 
 const BoxPlanner3D = dynamic(() => import('@/components/BoxPlanner3D'), { ssr: false });
 
@@ -13,19 +23,23 @@ export default function PlannerPage() {
   const enclosure = useProjectStore((s) => s.enclosure);
   const boxPlan = useProjectStore((s) => s.boxPlan);
   const setBoxPlan = useProjectStore((s) => s.setBoxPlan);
+  const lengthUnit = useUnitsStore((s) => s.lengthUnit);
+  const volumeUnit = useUnitsStore((s) => s.volumeUnit);
+  const vu = useVolumeUnitLabel();
+  const lu = useLengthUnitLabel();
 
-  const [material, setMaterial] = useState(18);
-  const [maxW, setMaxW] = useState('');
-  const [maxH, setMaxH] = useState('');
-  const [maxD, setMaxD] = useState('');
-  const [target, setTarget] = useState(enclosure.volume_liters ?? 40);
+  const [material, setMaterial] = useState(18); // mm
+  const [maxW, setMaxW] = useState(null); // mm
+  const [maxH, setMaxH] = useState(null);
+  const [maxD, setMaxD] = useState(null);
+  const [target, setTarget] = useState(enclosure.volume_liters ?? 40); // liters
   const [showBracing, setShowBracing] = useState(true);
 
   function calculate() {
     const constraints = {};
-    if (maxW) constraints.max_width_mm = Number(maxW);
-    if (maxH) constraints.max_height_mm = Number(maxH);
-    if (maxD) constraints.max_depth_mm = Number(maxD);
+    if (maxW) constraints.max_width_mm = maxW;
+    if (maxH) constraints.max_height_mm = maxH;
+    if (maxD) constraints.max_depth_mm = maxD;
     const plan = planBox(Number(target), constraints, Number(material));
     setBoxPlan(plan);
   }
@@ -36,25 +50,25 @@ export default function PlannerPage() {
       <aside className="card card-pad space-y-3">
         <h3 className="font-semibold text-slate-100">Constraints</h3>
         <div>
-          <label className="label">Target net volume (L)</label>
-          <input className="input" type="number" step="0.5" value={target} onChange={(e) => setTarget(e.target.value)} />
+          <label className="label">Target net volume ({vu})</label>
+          <VolumeInput liters={target} onLiters={(v) => setTarget(v ?? 0)} />
         </div>
         <div>
-          <label className="label">Material thickness (mm)</label>
-          <input className="input" type="number" step="0.5" value={material} onChange={(e) => setMaterial(e.target.value)} />
+          <label className="label">Material thickness ({lu})</label>
+          <LengthInput mm={material} onMm={(v) => setMaterial(v ?? 0)} step={lengthUnit === 'in' ? 0.05 : 0.5} />
         </div>
         <div className="grid grid-cols-3 gap-2">
           <div>
-            <label className="label">Max W</label>
-            <input className="input" type="number" placeholder="—" value={maxW} onChange={(e) => setMaxW(e.target.value)} />
+            <label className="label">Max W ({lu})</label>
+            <LengthInput mm={maxW} onMm={setMaxW} />
           </div>
           <div>
-            <label className="label">Max H</label>
-            <input className="input" type="number" placeholder="—" value={maxH} onChange={(e) => setMaxH(e.target.value)} />
+            <label className="label">Max H ({lu})</label>
+            <LengthInput mm={maxH} onMm={setMaxH} />
           </div>
           <div>
-            <label className="label">Max D</label>
-            <input className="input" type="number" placeholder="—" value={maxD} onChange={(e) => setMaxD(e.target.value)} />
+            <label className="label">Max D ({lu})</label>
+            <LengthInput mm={maxD} onMm={setMaxD} />
           </div>
         </div>
         <p className="text-xs text-slate-400">Leave max dimensions blank to auto-generate a golden-ratio box.</p>
@@ -77,18 +91,20 @@ export default function PlannerPage() {
             <div className="card card-pad">
               <div className="mb-3 flex flex-wrap gap-x-8 gap-y-2">
                 <div className="stat">
-                  <span className="stat-value">{boxPlan.net_volume_liters} L</span>
+                  <span className="stat-value">{formatVolume(boxPlan.net_volume_liters, volumeUnit)}</span>
                   <span className="stat-label">Net internal volume</span>
                 </div>
                 <div className="stat">
-                  <span className="stat-value">{boxPlan.total_material_area_sqft} ft²</span>
+                  <span className="stat-value">
+                    {round(sqftToDisplay(boxPlan.total_material_area_sqft, lengthUnit), 2)} {sheetAreaLabel(lengthUnit)}
+                  </span>
                   <span className="stat-label">Material needed</span>
                 </div>
                 <div className="stat">
-                  <span className="stat-value">
-                    {boxPlan.external.width}×{boxPlan.external.height}×{boxPlan.external.depth}
+                  <span className="stat-value !text-base">
+                    {formatDims(boxPlan.external.width, boxPlan.external.height, boxPlan.external.depth, lengthUnit)}
                   </span>
-                  <span className="stat-label">External (mm)</span>
+                  <span className="stat-label">External (W × H × D)</span>
                 </div>
               </div>
               <table className="w-full text-sm">
@@ -96,7 +112,7 @@ export default function PlannerPage() {
                   <tr className="border-b border-base-600 text-left text-slate-400">
                     <th className="px-2 py-1.5 font-medium">Panel</th>
                     <th className="px-2 py-1.5 font-medium">Qty</th>
-                    <th className="px-2 py-1.5 font-medium">W × H (mm)</th>
+                    <th className="px-2 py-1.5 font-medium">W × H ({lu})</th>
                     <th className="px-2 py-1.5 font-medium">Notes</th>
                   </tr>
                 </thead>
@@ -106,7 +122,8 @@ export default function PlannerPage() {
                       <td className="px-2 py-1.5 font-medium text-slate-100">{p.label}</td>
                       <td className="px-2 py-1.5">{p.qty}</td>
                       <td className="px-2 py-1.5 tabular-nums">
-                        {p.width.toFixed(0)} × {p.height.toFixed(0)}
+                        {formatLength(p.width, lengthUnit).replace(/ (mm|in)$/, '')} ×{' '}
+                        {formatLength(p.height, lengthUnit).replace(/ (mm|in)$/, '')}
                       </td>
                       <td className="px-2 py-1.5 text-xs text-slate-400">{p.notes}</td>
                     </tr>

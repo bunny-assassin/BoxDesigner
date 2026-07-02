@@ -2,6 +2,7 @@
 // DXF → dxf-writer, PDF → jsPDF (+ html2canvas snapshots), CSV/SVG/JSON → native.
 
 import { generateDxfCutsheet, generateSvgCutsheet } from '@/lib/box/cutsheet';
+import { formatVolume, formatLength, formatDims } from '@/lib/units';
 
 export function downloadBlob(filename, content, mime) {
   const blob = content instanceof Blob ? content : new Blob([content], { type: mime });
@@ -51,6 +52,8 @@ export async function exportDxf(panels, filename = 'cutsheet.dxf') {
  * @param opts { projectName, driver, enclosure, result, boxPlan, images:[{title,dataUrl}] }
  */
 export async function exportPdf(opts, filename = 'speaker-project.pdf') {
+  const vUnit = opts.units?.volumeUnit ?? 'L';
+  const lUnit = opts.units?.lengthUnit ?? 'mm';
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const pageW = doc.internal.pageSize.getWidth();
@@ -107,15 +110,15 @@ export async function exportPdf(opts, filename = 'speaker-project.pdf') {
   const e = opts.enclosure ?? {};
   line('Enclosure', 14, true);
   line(`Type: ${e.type}`);
-  if (e.volume_liters) line(`Net volume: ${e.volume_liters} L`);
+  if (e.volume_liters) line(`Net volume: ${formatVolume(e.volume_liters, vUnit)}`);
   if (e.fb_hz) line(`Tuning fb: ${e.fb_hz} Hz`);
-  if (e.power_watts) line(`Power: ${e.power_watts} W`);
+  if (e.power_watts) line(`Amplifier power: ${e.power_watts} W`);
   if (e.port?.length_mm) {
     const p = e.port;
     line(
       p.shape === 'round'
-        ? `Port: round Ø${p.diameter_mm}mm × ${p.length_mm}mm (×${p.num_ports ?? 1})`
-        : `Port: slot ${p.width_mm}×${p.height_mm}mm × ${p.length_mm}mm (×${p.num_ports ?? 1})`
+        ? `Port: round Ø${formatLength(p.diameter_mm, lUnit)} × ${formatLength(p.length_mm, lUnit)} (×${p.num_ports ?? 1})`
+        : `Port: slot ${formatLength(p.width_mm, lUnit)}×${formatLength(p.height_mm, lUnit)} × ${formatLength(p.length_mm, lUnit)} (×${p.num_ports ?? 1})`
     );
   }
 
@@ -149,8 +152,8 @@ export async function exportPdf(opts, filename = 'speaker-project.pdf') {
     gap();
     line('Cut list', 14, true);
     line(
-      `External: ${plan.external.width}×${plan.external.height}×${plan.external.depth} mm · ` +
-        `Net ${plan.net_volume_liters} L · ${plan.total_material_area_sqft} ft²`,
+      `External: ${formatDims(plan.external.width, plan.external.height, plan.external.depth, lUnit)} · ` +
+        `Net ${formatVolume(plan.net_volume_liters, vUnit)}`,
       10,
       false,
       [90, 90, 100]
@@ -161,7 +164,7 @@ export async function exportPdf(opts, filename = 'speaker-project.pdf') {
       doc.setTextColor(30, 30, 40);
       doc.text(`${p.label}`, margin, y);
       doc.text(`${p.qty}×`, margin + 160, y);
-      doc.text(`${p.width.toFixed(0)} × ${p.height.toFixed(0)} mm`, margin + 200, y);
+      doc.text(`${formatLength(p.width, lUnit)} × ${formatLength(p.height, lUnit)}`, margin + 200, y);
       y += 15;
     });
   }

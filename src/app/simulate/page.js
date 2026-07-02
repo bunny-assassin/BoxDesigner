@@ -3,6 +3,8 @@
 import { useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useProjectStore } from '@/store/useProjectStore';
+import { useUnitsStore } from '@/store/useUnitsStore';
+import { mmToDisplay, lengthLabel, round } from '@/lib/units';
 import { simulate } from '@/lib/api/client';
 import EnclosureSelector from '@/components/EnclosureSelector';
 import EQPanel from '@/components/EQPanel';
@@ -32,6 +34,7 @@ export default function SimulatePage() {
   const comparisons = useProjectStore((s) => s.comparisons);
   const addComparison = useProjectStore((s) => s.addComparison);
   const clearComparisons = useProjectStore((s) => s.clearComparisons);
+  const lengthUnit = useUnitsStore((s) => s.lengthUnit);
 
   const computed = useMemo(() => {
     if (!driver) return null;
@@ -109,7 +112,11 @@ export default function SimulatePage() {
             <Stat label="F3" value={result?.f3} unit="Hz" />
             <Stat label="F6" value={result?.f6} unit="Hz" />
             <Stat label="F10" value={result?.f10} unit="Hz" />
-            <Stat label="Port length" value={enclosure.port?.length_mm} unit="mm" />
+            <Stat
+              label="Port length"
+              value={enclosure.port?.length_mm != null ? round(mmToDisplay(enclosure.port.length_mm, lengthUnit), lengthUnit === 'in' ? 2 : 0) : null}
+              unit={lengthLabel(lengthUnit)}
+            />
             <div className="ml-auto flex items-center gap-2">
               <button
                 className="btn-ghost text-xs"
